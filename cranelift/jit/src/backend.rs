@@ -175,6 +175,7 @@ pub struct JITModule {
     declarations: ModuleDeclarations,
     compiled_functions: SecondaryMap<FuncId, Option<CompiledBlob>>,
     compiled_data_objects: SecondaryMap<DataId, Option<CompiledBlob>>,
+    #[cfg(feature = "wasmtime-unwinder")]
     code_ranges: Vec<(usize, usize, FuncId)>,
     functions_to_finalize: Vec<FuncId>,
     data_objects_to_finalize: Vec<DataId>,
@@ -334,6 +335,7 @@ impl JITModule {
             data.perform_relocations(|name| self.get_address(name));
         }
 
+        #[cfg(feature = "wasmtime-unwinder")]
         self.code_ranges
             .sort_unstable_by_key(|(start, _end, _)| *start);
 
@@ -367,6 +369,7 @@ impl JITModule {
             declarations: ModuleDeclarations::default(),
             compiled_functions: SecondaryMap::new(),
             compiled_data_objects: SecondaryMap::new(),
+            #[cfg(feature = "wasmtime-unwinder")]
             code_ranges: Vec::new(),
             functions_to_finalize: Vec::new(),
             data_objects_to_finalize: Vec::new(),
@@ -519,10 +522,9 @@ impl Module for JITModule {
         let (ptr, size) = (blob.ptr(), blob.size());
         self.record_function_for_perf(ptr, size, &decl.linkage_name(id));
 
-        let range_start = ptr.addr();
-        let range_end = range_start + size;
         // These will be sorted when we finalize.
-        self.code_ranges.push((range_start, range_end, id));
+        #[cfg(feature = "wasmtime-unwinder")]
+        self.code_ranges.push((ptr.addr(), ptr.addr() + size, id));
 
         self.functions_to_finalize.push(id);
 
