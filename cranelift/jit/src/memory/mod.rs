@@ -16,6 +16,7 @@ pub enum BranchProtection {
     BTI,
 }
 
+/// Kind of memory being allocated by the JIT.
 pub enum JITMemoryKind {
     /// Allocate memory that will be executable once finalized.
     Executable,
